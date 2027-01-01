@@ -3,20 +3,24 @@
 # ベースイメージは軽量な Debian 系の Python イメージを使用します。
 FROM python:3.12-slim
 
-# 必要なシステムパッケージをインストール（例: git, curl）
+# 必要なシステムパッケージをインストール（git, Node.js, npm）
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         git \
-        curl && \
+        nodejs \
+        npm && \
     rm -rf /var/lib/apt/lists/*
 
-# Codex CLI のバージョンを指定し、公式配布 URL からバイナリを取得します。
-ARG CODEX_VERSION=1.0.0
-RUN curl -L -o /usr/local/bin/codex "https://example.com/codex-${CODEX_VERSION}-linux-amd64" && \
-    chmod +x /usr/local/bin/codex
+# Codex CLI のバージョンを指定し、公式 npm パッケージを固定バージョンでインストールします。
+ARG CODEX_VERSION=0.180.0
+RUN npm install --global --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ "@openai/codex@${CODEX_VERSION}" \
+    && npm cache clean --force
 
 # 作業ディレクトリを /app に設定（ホスト側のプロジェクトフォルダをここにマウントします）
+RUN useradd --create-home --shell /bin/bash codex \
+    && mkdir -p /app && chown codex:codex /app
 WORKDIR /app
+USER codex
 
 # デフォルトは対話シェル。必要に応じてエントリポイントを変更してください。
 ENTRYPOINT ["/bin/bash"]
